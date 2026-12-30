@@ -5,6 +5,7 @@
 **Выполнил:** Баулиев Ибрагим Мусаевич
 
 - **Живая dApp (GitHub Pages):** https://ibauliev.github.io/kt5-dapp/
+- **Зеркало live-демо (standalone.html через htmlpreview):** https://htmlpreview.github.io/?https://github.com/IBauliev/kt5-dapp/blob/main/standalone.html
 - **Контракт в обозревателе (Celo Sepolia):** https://celo-sepolia.blockscout.com/address/0x4DA0Bd42584879c44d67f6e0Feb7Bb8E78952abB
 - **Репозиторий:** https://github.com/IBauliev/kt5-dapp
 
@@ -141,6 +142,8 @@ python3 -m http.server 8080
 ├── deployments/               # адреса и хэши транзакций по сетям
 ├── artifacts/NoteBoard.json   # ABI + байткод (результат компиляции)
 ├── index.html, app.js, config.js  # фронтенд dApp (GitHub Pages)
+├── standalone.html            # тот же фронтенд одним файлом (ethers.js встроен) — запасное зеркало
+├── .github/workflows/pages.yml # деплой на GitHub Pages через Actions
 ├── hardhat.config.js          # конфиг только для локальной тестовой сети
 ├── screenshots/dapp.png       # скриншот работающей dApp
 ├── .env.example               # пример переменных окружения
