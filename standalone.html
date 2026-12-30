@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NoteBoard — dApp на блокчейне (standalone)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #4ade80;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1e3a8a 0%, var(--bg) 55%);
+      color: var(--text);
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    h2 { margin: 0 0 14px; font-size: 19px; }
+    .subtitle { margin: 0; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, .12);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .muted { color: var(--muted); font-size: 14px; }
+    a { color: var(--accent); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+    .stat { margin-top: 16px; font-size: 18px; }
+    .stat strong { font-size: 28px; color: var(--accent); margin-right: 4px; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #082f49;
+      transition: background .15s, opacity .15s;
+    }
+    button:hover:not(:disabled) { background: #7dd3fc; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    button.secondary:hover:not(:disabled) { background: rgba(56, 189, 248, .1); }
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      resize: vertical;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      padding: 12px;
+      font: inherit;
+      margin-bottom: 10px;
+    }
+    textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .status { min-height: 22px; margin: 12px 0 0; font-size: 14px; color: var(--muted); word-break: break-word; }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+    .note {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: rgba(15, 23, 42, .55);
+    }
+    .note-text { font-size: 16px; white-space: pre-wrap; word-break: break-word; }
+    .note-meta { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .empty { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>📝 NoteBoard</h1>
+      <p class="subtitle">Простейшая dApp: децентрализованная доска заметок на смарт-контракте Solidity</p>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <span class="badge" id="networkBadge">загрузка…</span>
+        <div class="row">
+          <button id="refreshBtn" class="secondary" type="button">Обновить</button>
+          <button id="connectBtn" type="button">Подключить кошелёк</button>
+        </div>
+      </div>
+      <p class="muted" style="margin:16px 0 0">
+        Контракт: <a id="contractLink" target="_blank" rel="noopener"><code id="contractAddr">…</code></a>
+      </p>
+      <div class="stat"><strong id="totalNotes">0</strong> заметок в блокчейне</div>
+    </section>
+
+    <section class="card">
+      <h2>Добавить заметку</h2>
+      <textarea id="noteInput" maxlength="280" placeholder="Ваша заметка (до 280 символов)"></textarea>
+      <div class="row">
+        <span class="muted" id="counter">0 / 280</span>
+        <button id="addBtn" type="button" disabled>Добавить в блокчейн</button>
+      </div>
+      <p class="status" id="status">Подключите кошелёк (например, MetaMask), чтобы отправлять заметки.</p>
+    </section>
+
+    <section class="card">
+      <h2>Заметки из блокчейна</h2>
+      <div id="notes"><p class="empty">Загрузка…</p></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+  <script>
+// Сгенерировано scripts/deploy.js — не редактируйте вручную
+window.DAPP_CONFIG = {
+  "network": "celo",
+  "chainId": 11142220,
+  "rpcUrl": "https://forno.celo-sepolia.celo-testnet.org",
+  "explorer": "https://celo-sepolia.blockscout.com",
+  "contractAddress": "0x4DA0Bd42584879c44d67f6e0Feb7Bb8E78952abB",
+  "deployer": "0x4DaEB7347cC4248d2464519167BcbD3F596B4906",
+  "deployTx": "0x6925c416ff21140bf809a7ebe5ab90bcb02eaec1d85dfb2094c8df6c087ec587",
+  "deployedAt": "2026-12-30T18:46:35.461Z"
+};
+</script>
+  <script>
+/* NoteBoard dApp: чтение и отправка заметок через ethers.js v6 */
+(function () {
+  "use strict";
+
+  const cfg = window.DAPP_CONFIG;
+  const ABI = [
+    "function addNote(string text)",
+    "function getNotes() view returns (tuple(address author, string text, uint256 timestamp)[])",
+    "function totalNotes() view returns (uint256)",
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $("status");
+  let readProvider = null;
+  let signer = null;
+  let account = null;
+
+  function setStatus(message, kind) {
+    statusEl.textContent = message;
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function shortAddr(address) {
+    return address.slice(0, 6) + "…" + address.slice(-4);
+  }
+
+  function formatTime(ts) {
+    return new Date(Number(ts) * 1000).toLocaleString("ru-RU");
+  }
+
+  function renderNotes(notes) {
+    const box = $("notes");
+    box.innerHTML = "";
+    if (!notes || notes.length === 0) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "Заметок пока нет — добавьте первую!";
+      box.appendChild(p);
+      return;
+    }
+    // Новые заметки сверху
+    for (let i = notes.length - 1; i >= 0; i--) {
+      const n = notes[i];
+      const item = document.createElement("article");
+      item.className = "note";
+
+      const text = document.createElement("div");
+      text.className = "note-text";
+      text.textContent = n.text;
+
+      const meta = document.createElement("div");
+      meta.className = "note-meta";
+      const author = document.createElement("span");
+      author.textContent = "Автор: " + shortAddr(n.author);
+      author.title = n.author;
+      const time = document.createElement("span");
+      time.textContent = "#" + i + " · " + formatTime(n.timestamp);
+      meta.append(author, time);
+
+      item.append(text, meta);
+      box.appendChild(item);
+    }
+  }
+
+  async function loadNotes() {
+    try {
+      if (!readProvider) readProvider = new ethers.JsonRpcProvider(cfg.rpcUrl, cfg.chainId);
+      // Если подключён кошелёк в той же сети — читаем через него, иначе через публичный RPC
+      const reader = signer && signer.provider ? signer.provider : readProvider;
+      const board = new ethers.Contract(cfg.contractAddress, ABI, reader);
+      const [notes, total] = await Promise.all([board.getNotes(), board.totalNotes()]);
+      $("totalNotes").textContent = total.toString();
+      renderNotes(notes.map((n) => ({ author: n.author, text: n.text, timestamp: n.timestamp })));
+    } catch (err) {
+      console.error(err);
+      $("notes").innerHTML = '<p class="empty">Не удалось прочитать данные из блокчейна. Проверьте RPC в config.js.</p>';
+    }
+  }
+
+  async function connectWallet() {
+    if (!window.ethereum) {
+      setStatus("Кошелёк не найден. Установите MetaMask или другой EVM-кошелёк и обновите страницу.", "err");
+      return;
+    }
+    try {
+      setStatus("Запрос доступа к кошельку…");
+      let provider = new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      let network = await provider.getNetwork();
+      if (Number(network.chainId) !== cfg.chainId) {
+        setStatus("Переключите кошелёк на сеть с chainId " + cfg.chainId + "…");
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: "0x" + cfg.chainId.toString(16) }],
+        });
+        provider = new ethers.BrowserProvider(window.ethereum);
+        network = await provider.getNetwork();
+        if (Number(network.chainId) !== cfg.chainId) throw new Error("Неверная сеть в кошельке");
+      }
+      signer = await provider.getSigner();
+      account = await signer.getAddress();
+      $("connectBtn").textContent = shortAddr(account);
+      $("connectBtn").disabled = true;
+      $("addBtn").disabled = false;
+      setStatus("Кошелёк подключён: " + account, "ok");
+      await loadNotes();
+    } catch (err) {
+      console.error(err);
+      setStatus("Ошибка подключения: " + (err.shortMessage || err.message || err), "err");
+    }
+  }
+
+  async function addNote() {
+    const input = $("noteInput");
+    const text = input.value.trim();
+    if (!text) return setStatus("Введите текст заметки.", "err");
+    if (!signer) return setStatus("Сначала подключите кошелёк.", "err");
+    try {
+      $("addBtn").disabled = true;
+      const board = new ethers.Contract(cfg.contractAddress, ABI, signer);
+      setStatus("Отправка транзакции… Подтвердите её в кошельке.");
+      const tx = await board.addNote(text);
+      setStatus("Транзакция отправлена: " + tx.hash + ". Ожидаем подтверждение…");
+      await tx.wait();
+      input.value = "";
+      $("counter").textContent = "0 / 280";
+      setStatus("Заметка записана в блокчейн! Транзакция: " + tx.hash, "ok");
+      await loadNotes();
+    } catch (err) {
+      console.error(err);
+      setStatus("Ошибка отправки: " + (err.shortMessage || err.reason || err.message || err), "err");
+    } finally {
+      $("addBtn").disabled = !signer;
+    }
+  }
+
+  function init() {
+    if (!cfg || !cfg.contractAddress) {
+      setStatus("Не найден config.js — выполните деплой контракта.", "err");
+      return;
+    }
+    const networkNames = {
+      11155111: "Sepolia (тестовая сеть Ethereum)",
+      11142220: "Celo Sepolia (тестовая сеть)",
+      31337: "Hardhat (локальная тестовая сеть)",
+    };
+    $("networkBadge").textContent = networkNames[cfg.chainId] || "Сеть chainId " + cfg.chainId;
+    $("contractAddr").textContent = cfg.contractAddress;
+    if (cfg.explorer) {
+      $("contractLink").href = cfg.explorer + "/address/" + cfg.contractAddress;
+    } else {
+      $("contractLink").removeAttribute("href");
+    }
+
+    $("noteInput").addEventListener("input", (e) => {
+      $("counter").textContent = e.target.value.length + " / 280";
+    });
+    $("connectBtn").addEventListener("click", connectWallet);
+    $("addBtn").addEventListener("click", addNote);
+    $("refreshBtn").addEventListener("click", loadNotes);
+
+    loadNotes();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
