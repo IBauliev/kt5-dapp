@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NoteBoard — dApp на блокчейне</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #4ade80;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1e3a8a 0%, var(--bg) 55%);
+      color: var(--text);
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    h2 { margin: 0 0 14px; font-size: 19px; }
+    .subtitle { margin: 0; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, .12);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .muted { color: var(--muted); font-size: 14px; }
+    a { color: var(--accent); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+    .stat { margin-top: 16px; font-size: 18px; }
+    .stat strong { font-size: 28px; color: var(--accent); margin-right: 4px; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #082f49;
+      transition: background .15s, opacity .15s;
+    }
+    button:hover:not(:disabled) { background: #7dd3fc; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    button.secondary:hover:not(:disabled) { background: rgba(56, 189, 248, .1); }
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      resize: vertical;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      padding: 12px;
+      font: inherit;
+      margin-bottom: 10px;
+    }
+    textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .status { min-height: 22px; margin: 12px 0 0; font-size: 14px; color: var(--muted); word-break: break-word; }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+    .note {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: rgba(15, 23, 42, .55);
+    }
+    .note-text { font-size: 16px; white-space: pre-wrap; word-break: break-word; }
+    .note-meta { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .empty { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>📝 NoteBoard</h1>
+      <p class="subtitle">Простейшая dApp: децентрализованная доска заметок на смарт-контракте Solidity</p>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <span class="badge" id="networkBadge">загрузка…</span>
+        <div class="row">
+          <button id="refreshBtn" class="secondary" type="button">Обновить</button>
+          <button id="connectBtn" type="button">Подключить кошелёк</button>
+        </div>
+      </div>
+      <p class="muted" style="margin:16px 0 0">
+        Контракт: <a id="contractLink" target="_blank" rel="noopener"><code id="contractAddr">…</code></a>
+      </p>
+      <div class="stat"><strong id="totalNotes">0</strong> заметок в блокчейне</div>
+    </section>
+
+    <section class="card">
+      <h2>Добавить заметку</h2>
+      <textarea id="noteInput" maxlength="280" placeholder="Ваша заметка (до 280 символов)"></textarea>
+      <div class="row">
+        <span class="muted" id="counter">0 / 280</span>
+        <button id="addBtn" type="button" disabled>Добавить в блокчейн</button>
+      </div>
+      <p class="status" id="status">Подключите кошелёк (например, MetaMask), чтобы отправлять заметки.</p>
+    </section>
+
+    <section class="card">
+      <h2>Заметки из блокчейна</h2>
+      <div id="notes"><p class="empty">Загрузка…</p></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

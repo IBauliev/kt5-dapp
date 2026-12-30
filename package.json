@@ -1,0 +1,23 @@
+{
+  "name": "kt5-dapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "КТ № 5 — простейшая dApp NoteBoard на Solidity + ethers.js",
+  "scripts": {
+    "compile": "node scripts/compile.js",
+    "deploy": "node scripts/deploy.js",
+    "deploy:celo": "node scripts/deploy.js --celo",
+    "deploy:local": "node scripts/deploy.js --local",
+    "test": "node scripts/test-local.js",
+    "read": "node scripts/read.js celo",
+    "node": "hardhat node"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "ethers": "^6.13.5"
+  },
+  "devDependencies": {
+    "hardhat": "^2.30.0",
+    "solc": "^0.8.28"
+  }
+}
